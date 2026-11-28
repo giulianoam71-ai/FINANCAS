@@ -4,35 +4,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Finanças — Pluggy + Supabase</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <title>Finanças — Apenas Pluggy</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
-    body { background: #f0f4f8; padding: 20px; max-width: 900px; margin: 0 auto; }
+    body { background: #f0f4f8; padding: 20px; max-width: 800px; margin: 0 auto; }
     h1 { color: #2d3748; text-align: center; margin-bottom: 20px; }
     .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
     button { padding: 10px 16px; border: none; border-radius: 5px; font-size: 15px; cursor: pointer; font-weight: 600; }
-    .btn-primary { background: #2b6cb0; color: white; }
-    .btn-primary:hover { background: #2c5282; }
-    .btn-success { background: #2f855a; color: white; }
+    .btn-success { background: #2f855a; color: white; width: 100%; }
     .btn-success:hover { background: #276749; }
-    .btn-danger { background: #e53e3e; color: white; padding: 4px 10px; font-size: 13px; }
-    .input-group { margin: 8px 0; }
-    input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #cbd5e0; border-radius: 5px; font-size: 15px; }
-    .resumo { display: flex; gap: 12px; flex-wrap: wrap; }
-    .resumo > div { flex: 1; min-width: 140px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
-    .entradas { background: #f0fff4; color: #2f855a; }
-    .saidas { background: #fff5f5; color: #c53030; }
-    .saldo-positivo { background: #ebf8ff; color: #2b6cb0; }
-    .saldo-negativo { background: #fffaf0; color: #c05621; }
-    .transacao { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e2e8f0; align-items: center; }
-    .tag { font-size: 12px; padding: 2px 8px; border-radius: 12px; background: #e2e8f0; color: #2d3748; margin-left: 8px; }
-    .status { padding: 10px; border-radius: 5px; margin-bottom: 15px; display: none; }
+    .status { padding: 12px; border-radius: 5px; margin-bottom: 15px; display: none; }
     .status.sucesso { background: #f0fff4; color: #2f855a; display: block; }
     .status.erro { background: #fff5f5; color: #c53030; display: block; }
     .status.info { background: #ebf8ff; color: #2b6cb0; display: block; }
-    .banco { font-size: 13px; color: #718096; margin-top: 3px; }
-    .categoria { font-size: 13px; color: #2b6cb0; }
+    .transacao { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e2e8f0; align-items: center; }
+    .descricao { font-weight: 600; }
+    .detalhe { font-size: 13px; color: #718096; margin-top: 4px; }
+    .valor-positivo { color: #2f855a; font-weight: bold; }
+    .valor-negativo { color: #c53030; font-weight: bold; }
+    .resumo { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 15px; }
+    .resumo > div { flex: 1; min-width: 140px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
+    .entradas { background: #f0fff4; color: #2f855a; }
+    .saidas { background: #fff5f5; color: #c53030; }
+    .saldo { background: #ebf8ff; color: #2b6cb0; }
   </style>
 </head>
 <body>
@@ -41,84 +35,36 @@
   <div id="status" class="status"></div>
 
   <div class="card">
-    <h3>🔄 Sincronizar com o Banco</h3>
-    <div class="input-group">
-      <button class="btn-success" onclick="conectarPluggy()">Buscar Transações do Banco</button>
-    </div>
-    <p style="font-size:13px; color:#718096; margin-top:8px;">Última sincronização: <span id="ultimaSync">Nunca</span></p>
-  </div>
-
-  <div class="card">
-    <h3>➕ Lançamento Manual</h3>
-    <div class="input-group">
-      <label>Descrição</label>
-      <input type="text" id="descricao" placeholder="Ex: Salário, Supermercado">
-    </div>
-    <div class="input-group">
-      <label>Valor (R$)</label>
-      <input type="number" id="valor" step="0.01" placeholder="0,00">
-    </div>
-    <div class="input-group">
-      <label>Data</label>
-      <input type="date" id="data">
-    </div>
-    <div class="input-group">
-      <label>Tipo</label>
-      <select id="tipo">
-        <option value="receita">Entrada (Receita)</option>
-        <option value="despesa">Saída (Despesa)</option>
-      </select>
-    </div>
-    <div class="input-group">
-      <label>Categoria</label>
-      <select id="categoria">
-        <option value="Não classificado">Não classificado</option>
-        <option value="Moradia">Moradia</option>
-        <option value="Alimentação">Alimentação</option>
-        <option value="Transporte">Transporte</option>
-        <option value="Saúde">Saúde</option>
-        <option value="Educação">Educação</option>
-        <option value="Lazer">Lazer</option>
-        <option value="Salário">Salário</option>
-        <option value="Outros">Outros</option>
-      </select>
-    </div>
-    <button class="btn-primary" onclick="adicionarManual()">Adicionar Lançamento</button>
+    <h3>🔄 Buscar Transações do Banco</h3>
+    <button class="btn-success" onclick="buscarTransacoes()">Conectar com o Pluggy</button>
+    <p style="font-size:13px; color:#718096; margin-top:10px;">Última busca: <span id="ultimaBusca">Nunca</span></p>
   </div>
 
   <div class="card">
     <h3>📊 Resumo</h3>
-    <div class="resumo" style="margin-top:15px;">
-      <div class="entradas">
-        Entradas<br><span id="totalReceitas">R$ 0,00</span>
-      </div>
-      <div class="saidas">
-        Saídas<br><span id="totalDespesas">R$ 0,00</span>
-      </div>
-      <div id="caixaSaldo" class="saldo-positivo">
-        Saldo<br><span id="saldo">R$ 0,00</span>
-      </div>
+    <div class="resumo">
+      <div class="entradas">Entradas<br><span id="totalEntradas">R$ 0,00</span></div>
+      <div class="saidas">Saídas<br><span id="totalSaidas">R$ 0,00</span></div>
+      <div class="saldo">Saldo<br><span id="saldo">R$ 0,00</span></div>
     </div>
   </div>
 
   <div class="card">
     <h3>📋 Transações</h3>
-    <div id="listaTransacoes" style="margin-top:15px;">
-      <p style="color:#718096; text-align:center;">Nenhuma transação encontrada</p>
+    <div id="lista">
+      <p style="color:#718096; text-align:center; padding:20px;">Clique em "Conectar com o Pluggy" para ver suas transações</p>
     </div>
   </div>
 
   <script>
     // =====================================================
-    // 🔴 PREENCHA SEUS DADOS ABAIXO
+    // 🔴 COLOQUE SEUS DADOS DO PLUGGY AQUI
     // =====================================================
-    const PLUGGY_CLIENT_ID = 491f7c74-5b5f-4b44-8631-0874af5644aa
-    const PLUGGY_CLIENT_SECRET = pluggy_sk_8jUyIUU6EnKB81QHajNxZsdlYphLMtaG3P44akwh4gdqFh
-    const SUPABASE_URL = 'COLOQUE_SUA_URL_DO_SUPABASE_AQUI';
-    const SUPABASE_KEY = 'COLOQUE_SUA_CHAVE_SUPABASE_AQUI';
+    const PLUGGY_CLIENT_ID = '491f7c74-5b5f-4b44-8631-0874af5644aa';
+    const PLUGGY_CLIENT_SECRET = 'pluggy_sk_8jUyIUU6EnKB81QHajNxZsdlYphLMtaG3P44akwh4gdqFh';
 
-    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    let pluggyToken = null;
+    let transacoesSalvas = JSON.parse(localStorage.getItem('transacoes') || '[]');
+    let pluggyToken = localStorage.getItem('pluggyToken');
 
     function mostrarStatus(mensagem, tipo = 'info') {
       const el = document.getElementById('status');
@@ -128,7 +74,7 @@
       setTimeout(() => { el.style.display = 'none'; }, 6000);
     }
 
-    async function obterTokenPluggy() {
+    async function obterToken() {
       try {
         const resposta = await fetch('https://api.pluggy.ai/auth', {
           method: 'POST',
@@ -144,20 +90,18 @@
         localStorage.setItem('pluggyToken', pluggyToken);
         return pluggyToken;
       } catch (erro) {
-        mostrarStatus('Erro ao conectar com Pluggy: ' + erro.message, 'erro');
+        mostrarStatus('Erro ao conectar: ' + erro.message, 'erro');
         return null;
       }
     }
 
-    async function conectarPluggy() {
+    async function buscarTransacoes() {
       mostrarStatus('Conectando...', 'info');
       
-      let token = localStorage.getItem('pluggyToken');
-      if (!token) {
-        token = await obterTokenPluggy();
-        if (!token) return;
+      if (!pluggyToken) {
+        pluggyToken = await obterToken();
+        if (!pluggyToken) return;
       }
-      pluggyToken = token;
 
       mostrarStatus('Buscando transações...', 'info');
       
@@ -172,189 +116,90 @@
           return;
         }
 
-        let totalSalvas = 0;
+        let todasTransacoes = [];
         
         for (const item of itens.results) {
           if (item.status !== 'UPDATED') continue;
           
-          const respTransacoes = await fetch(
+          const resp = await fetch(
             `https://api.pluggy.ai/transactions?itemId=${item.id}&pageSize=500`,
             { headers: { 'X-API-KEY': pluggyToken } }
           );
-          const dados = await respTransacoes.json();
+          const dados = await resp.json();
           
-          if (!dados.results) continue;
-          
-          for (const t of dados.results) {
-            const { data: existe } = await supabase
-              .from('transacoes')
-              .select('id')
-              .eq('pluggy_id', t.id)
-              .maybeSingle();
-            
-            if (!existe) {
-              const tipo = t.amount > 0 ? 'receita' : 'despesa';
-              const dataTransacao = new Date(t.date).toISOString().split('T')[0];
-              
-              await supabase.from('transacoes').insert([{
+          if (dados.results) {
+            todasTransacoes = todasTransacoes.concat(
+              dados.results.map(t => ({
+                id: t.id,
                 descricao: t.description || 'Sem descrição',
-                valor: Math.abs(t.amount),
-                data: dataTransacao,
-                tipo: tipo,
+                valor: t.amount,
+                data: new Date(t.date).toLocaleDateString('pt-BR'),
                 banco: item.institutionName || 'Banco',
-                categoria: t.category || 'Não classificado',
-                pluggy_id: t.id
-              }]);
-              totalSalvas++;
-            }
+                categoria: t.category || 'Não classificado'
+              }))
+            );
           }
         }
 
-        localStorage.setItem('ultimaSync', new Date().toLocaleString('pt-BR'));
-        document.getElementById('ultimaSync').textContent = new Date().toLocaleString('pt-BR');
+        localStorage.setItem('transacoes', JSON.stringify(todasTransacoes));
+        localStorage.setItem('ultimaBusca', new Date().toLocaleString('pt-BR'));
+        document.getElementById('ultimaBusca').textContent = new Date().toLocaleString('pt-BR');
         
-        mostrarStatus(`✅ ${totalSalvas} transações importadas!`, 'sucesso');
-        await carregarTransacoes();
+        mostrarStatus(`✅ ${todasTransacoes.length} transações encontradas!`, 'sucesso');
+        exibirTransacoes(todasTransacoes);
         
       } catch (erro) {
         mostrarStatus('Erro: ' + erro.message, 'erro');
       }
     }
 
-    async function adicionarManual() {
-      const descricao = document.getElementById('descricao').value;
-      const valor = parseFloat(document.getElementById('valor').value);
-      const data = document.getElementById('data').value;
-      const tipo = document.getElementById('tipo').value;
-      const categoria = document.getElementById('categoria').value;
-
-      if (!descricao || !valor || !data) {
-        mostrarStatus('Preencha todos os campos!', 'erro');
-        return;
-      }
-
-      const { error } = await supabase.from('transacoes').insert([{
-        descricao, valor, data, tipo, categoria, banco: 'Lançamento Manual'
-      }]);
-
-      if (error) {
-        mostrarStatus('Erro: ' + error.message, 'erro');
-        return;
-      }
-
-      document.getElementById('descricao').value = '';
-      document.getElementById('valor').value = '';
-      document.getElementById('data').value = '';
-      
-      mostrarStatus('✅ Salvo!', 'sucesso');
-      await carregarTransacoes();
-    }
-
-    async function carregarTransacoes() {
-      const { data: transacoes, error } = await supabase
-        .from('transacoes')
-        .select('*')
-        .order('data', { ascending: false });
-
-      if (error) return;
-
-      const lista = document.getElementById('listaTransacoes');
+    function exibirTransacoes(transacoes) {
+      const lista = document.getElementById('lista');
       
       if (!transacoes || transacoes.length === 0) {
-        lista.innerHTML = '<p style="color:#718096; text-align:center;">Nenhuma transação encontrada. Clique em "Buscar Transações do Banco" para começar!</p>';
+        lista.innerHTML = '<p style="color:#718096; text-align:center;">Nenhuma transação encontrada</p>';
         atualizarResumo([]);
         return;
       }
 
+      transacoes.sort((a, b) => new Date(b.data.split('/').reverse().join('/')) - new Date(a.data.split('/').reverse().join('/')));
+      
       lista.innerHTML = '';
+      let entradas = 0, saidas = 0;
+      
       transacoes.forEach(t => {
+        if (t.valor > 0) entradas += t.valor;
+        else saidas += Math.abs(t.valor);
+        
         const item = document.createElement('div');
         item.className = 'transacao';
         item.innerHTML = `
           <div>
-            <strong>${t.descricao}</strong>
-            <div class="banco">${formatarData(t.data)} · ${t.banco}</div>
-            <div class="categoria">${t.categoria}</div>
+            <div class="descricao">${t.descricao}</div>
+            <div class="detalhe">${t.data} · ${t.banco} · ${t.categoria}</div>
           </div>
-          <div style="text-align:right;">
-            <strong style="color: ${t.tipo === 'receita' ? '#2f855a' : '#c53030'}">
-              ${t.tipo === 'receita' ? '+' : '-'} R$ ${parseFloat(t.valor).toFixed(2).replace('.', ',')}
-            </strong>
+          <div class="${t.valor > 0 ? 'valor-positivo' : 'valor-negativo'}">
+            ${t.valor > 0 ? '+' : '-'} R$ ${Math.abs(t.valor).toFixed(2).replace('.', ',')}
           </div>
         `;
         lista.appendChild(item);
       });
 
-      atualizarResumo(transacoes);
+      atualizarResumo({ entradas, saidas });
     }
 
-    function formatarData(dataStr) {
-      const [ano, mes, dia] = dataStr.split('-');
-      return `${dia}/${mes}/${ano}`;
-    }
-
-    function atualizarResumo(transacoes) {
-      let receitas = 0, despesas = 0;
-      transacoes.forEach(t => {
-        if (t.tipo === 'receita') receitas += parseFloat(t.valor);
-        else despesas += parseFloat(t.valor);
-      });
-      const saldo = receitas - despesas;
-
-      document.getElementById('totalReceitas').textContent = `R$ ${receitas.toFixed(2).replace('.', ',')}`;
-      document.getElementById('totalDespesas').textContent = `R$ ${despesas.toFixed(2).replace('.', ',')}`;
+    function atualizarResumo({ entradas = 0, saidas = 0 }) {
+      const saldo = entradas - saidas;
+      document.getElementById('totalEntradas').textContent = `R$ ${entradas.toFixed(2).replace('.', ',')}`;
+      document.getElementById('totalSaidas').textContent = `R$ ${saidas.toFixed(2).replace('.', ',')}`;
       document.getElementById('saldo').textContent = `R$ ${saldo.toFixed(2).replace('.', ',')}`;
-      
-      const caixaSaldo = document.getElementById('caixaSaldo');
-      caixaSaldo.className = saldo >= 0 ? 'saldo-positivo' : 'saldo-negativo';
     }
 
-    supabase.channel('mudancas')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transacoes' }, () => {
-        carregarTransacoes();
-      })
-      .subscribe();
-
-    const ultima = localStorage.getItem('ultimaSync');
-    if (ultima) document.getElementById('ultimaSync').textContent = ultima;
-    
-    carregarTransacoes();
+    // Carregar dados salvos ao abrir
+    const ultima = localStorage.getItem('ultimaBusca');
+    if (ultima) document.getElementById('ultimaBusca').textContent = ultima;
+    if (transacoesSalvas.length > 0) exibirTransacoes(transacoesSalvas);
   </script>
 </body>
 </html>
 ```
-
----
-
-## 📋 O que fazer no GitHub:
-
-1. Abra seu repositório **FINANCAS** → clique no arquivo **`financas.html`**
-2. No canto superior direito do arquivo, clique nos **três pontinhos (⋯)** → **Edit file** ✏️
-3. **Apague todo o código antigo**
-4. **Cole o código novo acima** no lugar
-5. Troque as 4 linhas com seus dados:
-   - `COLOQUE_SEU_CLIENT_ID_AQUI` → seu Client ID do Pluggy
-   - `COLOQUE_SEU_CLIENT_SECRET_AQUI` → seu Client Secret do Pluggy
-   - `COLOQUE_SUA_URL_DO_SUPABASE_AQUI` → sua URL do Supabase
-   - `COLOQUE_SUA_CHAVE_SUPABASE_AQUI` → sua chave anon do Supabase
-6. Desça a página → clique em **"Commit changes"** ✅
-
----
-
-> 
-> ⚠️ **Lembre-se:** Antes de usar, rode este código **uma vez só** no **SQL Editor** do Supabase:
-> 
-> 
-> ```
-> create table transacoes (
->   id uuid primary key default gen_random_uuid(),
->   descricao text not null,
->   valor numeric not null,
->   data date not null,
->   tipo text not null check (tipo in ('receita', 'despesa')),
->   banco text,
->   categoria text default 'Não classificado',
->   pluggy_id text unique,
->   created_at timestamp with time zone default now()
-> );
-> ```
